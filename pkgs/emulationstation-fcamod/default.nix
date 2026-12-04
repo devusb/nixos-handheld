@@ -29,13 +29,13 @@ let
 in
 stdenv.mkDerivation {
   pname = "emulationstation-fcamod";
-  version = "1-unstable-2026-10-22";
+  version = "1-unstable-2026-11-21";
 
   src = fetchFromGitHub {
     owner = "christianhaitian";
     repo = "EmulationStation-fcamod";
-    rev = "b8ee72484d0c1de06bcd5695a2e2e74fcc82ed90";
-    hash = "sha256-mB0/BIodDaNUK+NEdpqLMq1lM/EcamUMBzPPRVHtbkQ=";
+    rev = "644e5a834cba571293ecaa8f187a33967f385e7c";
+    hash = "sha256-FkcdF/hn1o0jhYye9FaLAn8lmsIO1JoNawlELWTfwz4=";
     fetchSubmodules = true;
   };
 
