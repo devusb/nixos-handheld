@@ -1,6 +1,6 @@
 # Kernel module build decisions
 
-Choices made while updating the out-of-tree module packages and libmali for nixpkgs `02c087f`.
+Choices made while updating the out-of-tree module packages for nixpkgs `02c087f`.
 
 ## Module install
 
@@ -16,7 +16,3 @@ The R36H kernel follows `linuxPackages_latest`, which is 7.3 at this nixpkgs rev
 
 - `panel-generic-dsi` calls `drm_of_get_panel_orientation` from `<drm/drm_of.h>`, the 7.3 name of `of_drm_get_panel_orientation`.
 - `rocknix-singleadc-joypad` declares `MODULE_IMPORT_NS("IIO_CONSUMER")`. It also builds against the RG28XX 7.2 kernel with this line.
-
-## libmali patchelf
-
-libmali builds with `patchelfUnstable` (0.18.0) on its `PATH`. patchelf 0.19 rejects the prebuilt blob because `.dynsym` and `.hash` are not at naturally aligned file offsets. 0.18.0 completes both the `--set-rpath` in `postInstall` and the fixup phase's `--shrink-rpath` on the same file.

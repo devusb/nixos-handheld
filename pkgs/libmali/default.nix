@@ -6,11 +6,10 @@
   ninja,
   pkg-config,
   libdrm,
-  patchelfUnstable,
 }:
 stdenv.mkDerivation {
   pname = "libmali-bifrost-g31";
-  version = "g13p0";
+  version = "g29p1";
 
   outputs = [
     "out"
@@ -18,17 +17,16 @@ stdenv.mkDerivation {
   ];
 
   src = fetchFromGitHub {
-    owner = "ROCKNIX";
-    repo = "libmali";
-    rev = "0fe30426b822699f0a660268a6040fdafce229d1";
-    hash = "sha256-zqIhfIHDE8MZiupPjrX04flwACDS8pcq1tX4S94H0mY=";
+    owner = "JeffyCN";
+    repo = "mirrors";
+    rev = "4233031d818e97a19e8a9cdbbd5c15795ededd93";
+    hash = "sha256-f9UKuC+UczUeIPR1yCExsDozVbyeN4S43URQf/Umhq8=";
   };
 
   nativeBuildInputs = [
     meson
     ninja
     pkg-config
-    patchelfUnstable
   ];
   buildInputs = [ libdrm ];
   propagatedBuildInputs = [ libdrm ];
@@ -43,10 +41,8 @@ stdenv.mkDerivation {
 
   mesonFlags = [
     "-Dgpu=bifrost-g31"
-    "-Dversion=g13p0"
-    "-Dplatform=gbm"
     "-Dopencl-icd=false"
-    "-Dwrappers=disabled"
+    "-Dwrappers=false"
     "-Dkhr-header=true"
     "-Dwayland-egl=false"
     "-Dhooks=true"
@@ -69,6 +65,10 @@ stdenv.mkDerivation {
     ln -sf libmali.so $out/lib/libGLESv2.so.2
     ln -sf libmali.so $out/lib/libgbm.so
     ln -sf libmali.so $out/lib/libgbm.so.1
+
+    # Drop the implicit Vulkan WSI layer
+    rm $out/lib/libVkLayer_window_system_integration.so
+    rm -r $out/share/vulkan/implicit_layer.d
   '';
 
   meta = {
