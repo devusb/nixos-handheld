@@ -17,11 +17,11 @@ let
   # projects/ROCKNIX/packages/linux/package.mk. Fetched directly rather than
   # via a nixpkgs kernel attr so an EOL series being dropped from nixpkgs
   # cannot break the build.
-  version = "7.2";
-  modDirVersion = "7.2.0";
+  version = "7.3.5";
+  modDirVersion = "7.3.5";
   src = fetchurl {
     url = "mirror://kernel/linux/kernel/v7.x/linux-${version}.tar.xz";
-    hash = "sha256-+f7z0UwN9TgZAm9L50RZg1wqCw3L9bW72eoZ8IKUArM=";
+    hash = "sha256-jyk/g9VPC3ub5Whj68Xk6nnXPlMLSuVcVyvpfvOfCZA=";
   };
 
   # ROCKNIX H700 kernel sources: shared and device patches, device trees, and
@@ -29,13 +29,13 @@ let
   rocknix = fetchFromGitHub {
     owner = "ROCKNIX";
     repo = "distribution";
-    rev = "4926e8a13037b93872cd670acc5d9b3e16685b14";
+    rev = "e4b6a9cac9cf6dd519a0b05e013c183366dfbdc5";
     sparseCheckout = [
       "projects/ROCKNIX/packages/linux/patches"
       "projects/ROCKNIX/devices/H700/patches/linux"
       "projects/ROCKNIX/devices/H700/linux"
     ];
-    hash = "sha256-47tgu6kepA7LecFBtcnFYNnzJZBLTPQGJbc9wLHRnXs=";
+    hash = "sha256-0IRtj79LLay8r4IjbDY0sX+OUs39M0ZWxsBronneypI=";
   };
 
   rocknixLinux = "${rocknix}/projects/ROCKNIX/packages/linux/patches";
@@ -43,7 +43,7 @@ let
 
   # Version-specific patch directories ROCKNIX applies for H700: any the H700
   # case adds to PKG_PATCH_DIRS, then the one named exactly after PKG_VERSION.
-  versionPatchDirs = [ "7.2" ];
+  versionPatchDirs = [ "7.3" ];
 
   # Patch directories in the order ROCKNIX's scripts/unpack applies them for H700.
   patchDirs = [
