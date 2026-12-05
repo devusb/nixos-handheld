@@ -38,7 +38,7 @@ Run `pkgs/linux-h700/update.sh --dry-run` to see a bump without writing it.
 
 | Package | File | Upstream | Why manual | How to bump |
 |---|---|---|---|---|
-| `libmali` | `pkgs/libmali/default.nix` | ROCKNIX/libmali | ROCKNIX-tracked; kept manual for now | edit `rev`+`hash`; `nurl https://github.com/ROCKNIX/libmali <rev>` |
+| `libmali` | `pkgs/libmali/default.nix` | JeffyCN/mirrors (libmali branch) | ROCKNIX-tracked (RK3326 case); kept manual for now | edit `rev`+`hash`; `nurl https://github.com/JeffyCN/mirrors <rev>` |
 | `mali-kbase` | `pkgs/mali-kbase/default.nix` | ROCKNIX/mali_kbase | ROCKNIX-tracked; kept manual for now | edit `rev`+`hash`; `nurl https://github.com/ROCKNIX/mali_kbase <rev>` |
 | `drastic` | `pkgs/drastic/default.nix` | ROCKNIX/packages raw tarball | version not tied to a tag/release nix-update can read | edit the commit in the `url` + `hash`; `nix-prefetch-url <url>` then `nix hash to-sri --type sha256 <hash>` |
 | `libretro.flycast2021` | `pkgs/flycast2021/default.nix` | metallic77/flycast | the pinned commit is not on any upstream branch, so `--version=branch` would move it backwards | edit `rev`+`hash`+`version`; `nurl https://github.com/metallic77/flycast <rev>` |
