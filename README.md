@@ -24,14 +24,41 @@ Both use the Mali-G31 GPU (Panfrost by default, optional Mali blob).
 | `overlays.default` | Custom package overlay (per-SoC kernels, retroarch, emulationstation, joypad/panel drivers, etc). |
 | `legacyPackages.aarch64-linux` | Full nixpkgs set with the overlay applied. |
 
+## Binary Cache
+
+The RG28XX system and image from `main` are in the `nixos-handheld` cachix cache. With the cache added, the RG28XX image downloads instead of building, on any host with Nix installed:
+
+```bash
+nix-shell -p cachix --run "cachix use nixos-handheld"
+```
+
+On NixOS, add it declaratively instead:
+
+```nix
+nix.settings = {
+  extra-substituters = [ "https://nixos-handheld.cachix.org" ];
+  extra-trusted-public-keys = [
+    "nixos-handheld.cachix.org-1:jN1tt0+5oQADCWg44DLb4EPgzbqCxpAICPpRR9Yfcwo="
+  ];
+};
+```
+
 ## Building & Flashing
 
 ```bash
-# Build the SD card image for your device (requires an aarch64 builder)
+# Build the SD card image for your device (requires an aarch64 builder unless substituted)
 nix build .#packages.aarch64-linux.rg28xx-image    # or r36h-image
 
 # Check lsblk first — the device name varies between plugs!
 zstdcat result/sd-image/*.zst | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync && sync
+```
+
+On macOS, find the card with `diskutil list` and flash through the raw device:
+
+```bash
+diskutil unmountDisk /dev/diskN
+nix shell nixpkgs#zstd nixpkgs#coreutils --command sh -c \
+  'zstdcat result/sd-image/*.zst | sudo "$(command -v dd)" of=/dev/rdiskN bs=4M status=progress conv=fsync'
 ```
 
 ## Connecting via USB
