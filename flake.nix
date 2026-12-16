@@ -48,7 +48,13 @@
       nixosConfigurations.rg28xx = nixpkgs.lib.nixosSystem {
         system = handheldSystem;
         modules = [
-          { nixpkgs.config.allowUnfree = true; }
+          {
+            nixpkgs.config.allowUnfree = true;
+            systemd.services.handheld-session.path = [
+              pkgs.yodecomp-full
+              pkgs.balatro
+            ];
+          }
           nix-packages.nixosModules.default
           ./handhelds/rg28xx
         ];
