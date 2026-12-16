@@ -43,7 +43,8 @@ in
         "video"
         "audio"
         "pipewire"
-      ] ++ cfg.extraGroups;
+      ]
+      ++ cfg.extraGroups;
     };
   };
 }

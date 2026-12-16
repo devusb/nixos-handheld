@@ -267,225 +267,227 @@ in
       '';
     in
     {
-    handheld.emulationstation.execScript = esExecScript;
+      handheld.emulationstation.execScript = esExecScript;
 
-    handheld.emulationstation.systems = lib.mkDefault defaultSystems;
+      handheld.emulationstation.systems = lib.mkDefault defaultSystems;
 
-    handheld.emulationstation.retroarchSettings = lib.mkDefault (
-      (import ../retroarch/settings.nix { inherit (config.handheld) romsDirectory; })
-      // {
-        # Volume handled by triggerhappy at the system level
-        input_volume_up = "nul";
-        input_volume_down = "nul";
-        audio_volume = "0.0";
-      }
-    );
-
-    # ES reads es_input.cfg from /etc/emulationstation/ (hardcoded path)
-    environment.etc."emulationstation/es_input.cfg".source = esInputCfg;
-    environment.etc."emulationstation/themes/${cfg.theme.name}".source = cfg.theme.package;
-
-    # Declarative config in /var/lib/emulationstation/.emulationstation/
-    # ES can write gamelists, scraped data, etc. alongside these
-    systemd.tmpfiles.settings."10-emulationstation" = {
-      "${cfg.configDirectory}" = {
-        d = {
-          user = cfg.user;
-          group = "users";
-          mode = "0755";
-        };
-      };
-      "${cfg.configDirectory}/es_systems.cfg" = {
-        "L+" = {
-          argument = "${esSystemsCfg}";
-        };
-      };
-      "${cfg.configDirectory}/es_settings.cfg" = {
-        "L+" = {
-          argument = "${esSettingsCfg}";
-        };
-      };
-    };
-
-    # Read-only data from the package is symlinked into the writable state
-    # dir so DraStic finds it in cwd at runtime. When persistDirectory is
-    # set, backup/ and savestates/ are redirected via L+ symlinks.
-    systemd.tmpfiles.settings."11-emulationstation-drastic" = lib.mkIf cfg.drastic.enable (
-      {
-      "${cfg.drastic.stateDirectory}" = {
-        d = {
-          user = cfg.user;
-          group = "users";
-          mode = "0755";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/game_database.xml" = {
-        "L+" = {
-          argument = "${cfg.drastic.package}/share/drastic/game_database.xml";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/usrcheat.dat" = {
-        "L+" = {
-          argument = "${cfg.drastic.package}/share/drastic/usrcheat.dat";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/drastic_logo_0.raw" = {
-        "L+" = {
-          argument = "${cfg.drastic.package}/share/drastic/drastic_logo_0.raw";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/drastic_logo_1.raw" = {
-        "L+" = {
-          argument = "${cfg.drastic.package}/share/drastic/drastic_logo_1.raw";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/system" = {
-        "L+" = {
-          argument = "${cfg.drastic.package}/share/drastic/system";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/config" = {
-        d = {
-          user = cfg.user;
-          group = "users";
-          mode = "0755";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/backup" = {
-        d = {
-          user = cfg.user;
-          group = "users";
-          mode = "0755";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/cheats" = {
-        d = {
-          user = cfg.user;
-          group = "users";
-          mode = "0755";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/savestates" = {
-        d = {
-          user = cfg.user;
-          group = "users";
-          mode = "0755";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/profiles" = {
-        d = {
-          user = cfg.user;
-          group = "users";
-          mode = "0755";
-        };
-      };
-      "${cfg.drastic.stateDirectory}/config/drastic.cfg" = {
-        "L+" = {
-          argument = "${cfg.drastic.configFile}";
-        };
-      };
-      }
-      // lib.optionalAttrs (cfg.drastic.persistDirectory != null) {
-        "${cfg.drastic.stateDirectory}/backup" = {
-          "L+".argument = "${cfg.drastic.persistDirectory}/backup";
-        };
-        "${cfg.drastic.stateDirectory}/savestates" = {
-          "L+".argument = "${cfg.drastic.persistDirectory}/savestates";
-        };
-      }
-    );
-
-    # mkdir the persist target subdirs once the mount is up.
-    systemd.services.drastic-persist-bootstrap = lib.mkIf (cfg.drastic.enable && cfg.drastic.persistDirectory != null) {
-      description = "Ensure DraStic persist subdirectories exist";
-      wantedBy = [ "multi-user.target" ];
-      unitConfig.RequiresMountsFor = cfg.drastic.persistDirectory;
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${lib.getExe' pkgs.coreutils "mkdir"} -p ${cfg.drastic.persistDirectory}/backup ${cfg.drastic.persistDirectory}/savestates";
-      };
-    };
-
-    # tty1 belongs to the display session, whether that's cage or ES on bare
-    # DRM. getty.target wants autovt@tty1 by name, so masking that name is
-    # what keeps a login prompt off the panel; it also stops a nixos-rebuild
-    # switch from reactivating getty underneath a running session.
-    systemd.services."autovt@tty1".enable = false;
-
-    # EmulationStation as systemd service — direct DRM/KMS, no compositor.
-    # When handheld.compositor.enable is true, cage owns the display session
-    # and runs the same execScript itself; we drop this unit to avoid two
-    # things racing for /dev/tty1 and DRM master.
-    systemd.services.emulationstation = lib.mkIf (!config.handheld.compositor.enable) {
-      description = "EmulationStation";
-      wantedBy = [ "multi-user.target" ];
-      after = [
-        "systemd-user-sessions.service"
-        "systemd-tmpfiles-setup.service"
-        "pipewire.service"
-        "wireplumber.service"
-      ];
-      requires = [
-        "pipewire.service"
-        "wireplumber.service"
-      ];
-      serviceConfig = {
-        User = cfg.user;
-        Group = "users";
-        Restart = "on-abnormal";
-        RestartSec = "2";
-        RuntimeDirectory = "emulationstation";
-        Environment = [
-          "XDG_RUNTIME_DIR=/run/emulationstation"
-          "HOME=/home/${cfg.user}"
-          "SDL_VIDEO_CURSOR_HIDDEN=1"
-        ];
-        ExecStart = esExecScript;
-      };
-    };
-
-    environment.variables.SDL_VIDEO_CURSOR_HIDDEN = "1";
-
-    # Allow user to reboot/poweroff via ES menu
-    security.sudo.extraRules = [
-      {
-        users = [ cfg.user ];
-        commands = [
-          {
-            command = "${lib.getExe' pkgs.systemd "systemctl"} reboot";
-            options = [ "NOPASSWD" ];
-          }
-          {
-            command = "${lib.getExe' pkgs.systemd "systemctl"} poweroff";
-            options = [ "NOPASSWD" ];
-          }
-        ];
-      }
-    ];
-
-    # Volume buttons — gpio-keys-vol on /dev/input/event2
-    services.triggerhappy = {
-      enable = true;
-      user = "root";
-      bindings = [
-        {
-          keys = [ "VOLUMEUP" ];
-          event = "press";
-          cmd = "${lib.getExe' pkgs.wireplumber "wpctl"} set-volume @DEFAULT_AUDIO_SINK@ 5%+";
+      handheld.emulationstation.retroarchSettings = lib.mkDefault (
+        (import ../retroarch/settings.nix { inherit (config.handheld) romsDirectory; })
+        // {
+          # Volume handled by triggerhappy at the system level
+          input_volume_up = "nul";
+          input_volume_down = "nul";
+          audio_volume = "0.0";
         }
+      );
+
+      # ES reads es_input.cfg from /etc/emulationstation/ (hardcoded path)
+      environment.etc."emulationstation/es_input.cfg".source = esInputCfg;
+      environment.etc."emulationstation/themes/${cfg.theme.name}".source = cfg.theme.package;
+
+      # Declarative config in /var/lib/emulationstation/.emulationstation/
+      # ES can write gamelists, scraped data, etc. alongside these
+      systemd.tmpfiles.settings."10-emulationstation" = {
+        "${cfg.configDirectory}" = {
+          d = {
+            user = cfg.user;
+            group = "users";
+            mode = "0755";
+          };
+        };
+        "${cfg.configDirectory}/es_systems.cfg" = {
+          "L+" = {
+            argument = "${esSystemsCfg}";
+          };
+        };
+        "${cfg.configDirectory}/es_settings.cfg" = {
+          "L+" = {
+            argument = "${esSettingsCfg}";
+          };
+        };
+      };
+
+      # Read-only data from the package is symlinked into the writable state
+      # dir so DraStic finds it in cwd at runtime. When persistDirectory is
+      # set, backup/ and savestates/ are redirected via L+ symlinks.
+      systemd.tmpfiles.settings."11-emulationstation-drastic" = lib.mkIf cfg.drastic.enable (
         {
-          keys = [ "VOLUMEDOWN" ];
-          event = "press";
-          cmd = "${lib.getExe' pkgs.wireplumber "wpctl"} set-volume @DEFAULT_AUDIO_SINK@ 5%-";
+          "${cfg.drastic.stateDirectory}" = {
+            d = {
+              user = cfg.user;
+              group = "users";
+              mode = "0755";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/game_database.xml" = {
+            "L+" = {
+              argument = "${cfg.drastic.package}/share/drastic/game_database.xml";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/usrcheat.dat" = {
+            "L+" = {
+              argument = "${cfg.drastic.package}/share/drastic/usrcheat.dat";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/drastic_logo_0.raw" = {
+            "L+" = {
+              argument = "${cfg.drastic.package}/share/drastic/drastic_logo_0.raw";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/drastic_logo_1.raw" = {
+            "L+" = {
+              argument = "${cfg.drastic.package}/share/drastic/drastic_logo_1.raw";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/system" = {
+            "L+" = {
+              argument = "${cfg.drastic.package}/share/drastic/system";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/config" = {
+            d = {
+              user = cfg.user;
+              group = "users";
+              mode = "0755";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/backup" = {
+            d = {
+              user = cfg.user;
+              group = "users";
+              mode = "0755";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/cheats" = {
+            d = {
+              user = cfg.user;
+              group = "users";
+              mode = "0755";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/savestates" = {
+            d = {
+              user = cfg.user;
+              group = "users";
+              mode = "0755";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/profiles" = {
+            d = {
+              user = cfg.user;
+              group = "users";
+              mode = "0755";
+            };
+          };
+          "${cfg.drastic.stateDirectory}/config/drastic.cfg" = {
+            "L+" = {
+              argument = "${cfg.drastic.configFile}";
+            };
+          };
+        }
+        // lib.optionalAttrs (cfg.drastic.persistDirectory != null) {
+          "${cfg.drastic.stateDirectory}/backup" = {
+            "L+".argument = "${cfg.drastic.persistDirectory}/backup";
+          };
+          "${cfg.drastic.stateDirectory}/savestates" = {
+            "L+".argument = "${cfg.drastic.persistDirectory}/savestates";
+          };
+        }
+      );
+
+      # mkdir the persist target subdirs once the mount is up.
+      systemd.services.drastic-persist-bootstrap =
+        lib.mkIf (cfg.drastic.enable && cfg.drastic.persistDirectory != null)
+          {
+            description = "Ensure DraStic persist subdirectories exist";
+            wantedBy = [ "multi-user.target" ];
+            unitConfig.RequiresMountsFor = cfg.drastic.persistDirectory;
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = "${lib.getExe' pkgs.coreutils "mkdir"} -p ${cfg.drastic.persistDirectory}/backup ${cfg.drastic.persistDirectory}/savestates";
+            };
+          };
+
+      # tty1 belongs to the display session, whether that's cage or ES on bare
+      # DRM. getty.target wants autovt@tty1 by name, so masking that name is
+      # what keeps a login prompt off the panel; it also stops a nixos-rebuild
+      # switch from reactivating getty underneath a running session.
+      systemd.services."autovt@tty1".enable = false;
+
+      # EmulationStation as systemd service — direct DRM/KMS, no compositor.
+      # When handheld.compositor.enable is true, cage owns the display session
+      # and runs the same execScript itself; we drop this unit to avoid two
+      # things racing for /dev/tty1 and DRM master.
+      systemd.services.emulationstation = lib.mkIf (!config.handheld.compositor.enable) {
+        description = "EmulationStation";
+        wantedBy = [ "multi-user.target" ];
+        after = [
+          "systemd-user-sessions.service"
+          "systemd-tmpfiles-setup.service"
+          "pipewire.service"
+          "wireplumber.service"
+        ];
+        requires = [
+          "pipewire.service"
+          "wireplumber.service"
+        ];
+        serviceConfig = {
+          User = cfg.user;
+          Group = "users";
+          Restart = "on-abnormal";
+          RestartSec = "2";
+          RuntimeDirectory = "emulationstation";
+          Environment = [
+            "XDG_RUNTIME_DIR=/run/emulationstation"
+            "HOME=/home/${cfg.user}"
+            "SDL_VIDEO_CURSOR_HIDDEN=1"
+          ];
+          ExecStart = esExecScript;
+        };
+      };
+
+      environment.variables.SDL_VIDEO_CURSOR_HIDDEN = "1";
+
+      # Allow user to reboot/poweroff via ES menu
+      security.sudo.extraRules = [
+        {
+          users = [ cfg.user ];
+          commands = [
+            {
+              command = "${lib.getExe' pkgs.systemd "systemctl"} reboot";
+              options = [ "NOPASSWD" ];
+            }
+            {
+              command = "${lib.getExe' pkgs.systemd "systemctl"} poweroff";
+              options = [ "NOPASSWD" ];
+            }
+          ];
         }
       ];
-    };
 
-    environment.systemPackages = [
-      cfg.package
-      retroarchPkg
-    ];
+      # Volume buttons — gpio-keys-vol on /dev/input/event2
+      services.triggerhappy = {
+        enable = true;
+        user = "root";
+        bindings = [
+          {
+            keys = [ "VOLUMEUP" ];
+            event = "press";
+            cmd = "${lib.getExe' pkgs.wireplumber "wpctl"} set-volume @DEFAULT_AUDIO_SINK@ 5%+";
+          }
+          {
+            keys = [ "VOLUMEDOWN" ];
+            event = "press";
+            cmd = "${lib.getExe' pkgs.wireplumber "wpctl"} set-volume @DEFAULT_AUDIO_SINK@ 5%-";
+          }
+        ];
+      };
+
+      environment.systemPackages = [
+        cfg.package
+        retroarchPkg
+      ];
     }
   );
 }
