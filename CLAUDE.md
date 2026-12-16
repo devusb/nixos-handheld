@@ -71,7 +71,7 @@ For long builds (kernel rebuilds), use `nix build` on the remote store first, th
 ## Repository structure
 
 ```
-flake.nix             — nixosConfigurations.{r36h,rg28xx}, overlays.default, nixosModules.default, legacyPackages
+flake.nix             — nixosConfigurations.{r36h,rg28xx}, overlays.default, nixosModules.{default,r36h,rg28xx}, legacyPackages
 overlay.nix           — callPackage wiring for all custom packages
 modules/
   default.nix         — self-applies overlay, imports all shared modules (retroarch + emulationstation)
