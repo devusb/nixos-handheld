@@ -27,7 +27,6 @@
     let
       handheldSystem = "aarch64-linux";
       forAllSystems = nixpkgs.lib.genAttrs (import systems);
-      pkgs = self.legacyPackages.${handheldSystem};
       treefmtEval = forAllSystems (
         system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
@@ -44,30 +43,16 @@
       nixosConfigurations.r36h = nixpkgs.lib.nixosSystem {
         system = handheldSystem;
         modules = [
-          nix-packages.nixosModules.default
           self.nixosModules.r36h
-          {
-            nixpkgs.config.allowUnfree = true;
-            systemd.services.emulationstation.path = [
-              pkgs.balatro
-              pkgs.openjkdf2-gles
-            ];
-          }
+          { nixpkgs.config.allowUnfree = true; }
         ];
       };
 
       nixosConfigurations.rg28xx = nixpkgs.lib.nixosSystem {
         system = handheldSystem;
         modules = [
-          {
-            nixpkgs.config.allowUnfree = true;
-            systemd.services.handheld-session.path = [
-              pkgs.yodecomp-full
-              pkgs.balatro
-            ];
-          }
-          nix-packages.nixosModules.default
           self.nixosModules.rg28xx
+          { nixpkgs.config.allowUnfree = true; }
         ];
       };
 
