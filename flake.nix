@@ -1,6 +1,13 @@
 {
   description = "NixOS for handheld gaming devices";
 
+  nixConfig = {
+    extra-substituters = [ "https://nixos-handheld.cachix.org" ];
+    extra-trusted-public-keys = [
+      "nixos-handheld.cachix.org-1:jN1tt0+5oQADCWg44DLb4EPgzbqCxpAICPpRR9Yfcwo="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     treefmt-nix.url = "github:numtide/treefmt-nix";
