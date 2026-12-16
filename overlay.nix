@@ -52,6 +52,10 @@ final: prev: {
     kernel = final.linux-rk3326;
   };
 
+  rocknix-joypad-h700 = final.callPackage ./pkgs/rocknix-joypad {
+    kernel = final.linux-h700;
+  };
+
   SDL2_classic = final.callPackage ./pkgs/SDL2_classic { };
 
   freeimage = final.callPackage ./pkgs/freeimage { };

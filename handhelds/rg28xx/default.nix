@@ -32,11 +32,7 @@
 
   boot.kernelPackages = pkgs.linuxPackagesFor pkgs.linux-h700;
 
-  boot.extraModulePackages = [
-    # rocknix-joypad's default overlay attribute pins a different
-    # kernel; rebuild against ours.
-    (pkgs.rocknix-joypad.override { kernel = pkgs.linux-h700; })
-  ];
+  boot.extraModulePackages = [ pkgs.rocknix-joypad-h700 ];
 
   # Panel init blob the kikuchan98 driver loads from /lib/firmware/panels/.
   hardware.firmware = [ pkgs.rg28xx-panel-firmware ];
