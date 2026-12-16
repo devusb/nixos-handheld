@@ -35,13 +35,17 @@
     {
       overlays.default = import ./overlay.nix;
 
-      nixosModules.default = ./modules;
+      nixosModules = {
+        default = ./modules;
+        r36h = ./handhelds/r36h;
+        rg28xx = ./handhelds/rg28xx;
+      };
 
       nixosConfigurations.r36h = nixpkgs.lib.nixosSystem {
         system = handheldSystem;
         modules = [
           nix-packages.nixosModules.default
-          ./handhelds/r36h
+          self.nixosModules.r36h
           {
             nixpkgs.config.allowUnfree = true;
             systemd.services.emulationstation.path = [
@@ -63,7 +67,7 @@
             ];
           }
           nix-packages.nixosModules.default
-          ./handhelds/rg28xx
+          self.nixosModules.rg28xx
         ];
       };
 
