@@ -1,0 +1,48 @@
+name: cachix-push
+on:
+  workflow_dispatch:
+  check_run:
+    types: [completed]
+jobs:
+  push:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.check_run.name == 'nixbot/nix-build' &&
+       github.event.check_run.conclusion == 'success' &&
+       github.event.check_run.app.slug == 'buildbot-nix-devusb' &&
+       github.event.check_run.check_suite.head_branch == 'main')
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [rg28xx]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.check_run.head_sha || github.sha }}
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31.10.7
+      # Substitutes from the attic cache that buildbot fills.
+      - name: Use attic cache
+        uses: ryanccn/attic-action@v0.5.2
+        with:
+          endpoint: ${{ secrets.ATTIC_ENDPOINT }}
+          cache: ${{ secrets.ATTIC_CACHE }}
+          token: ${{ secrets.ATTIC_TOKEN }}
+          skip-push: true
+      - name: Use cachix cache
+        uses: cachix/cachix-action@v18.0.0
+        with:
+          name: nixos-handheld
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+          installCommand: nix profile add nixpkgs#cachix
+      - name: Build system and image
+        run: >-
+          nix build --print-build-logs --no-link --print-out-paths
+          .#checks.aarch64-linux.nixos-${{ matrix.device }}
+          .#packages.aarch64-linux.${{ matrix.device }}-image
+          > out-paths
+      - name: Push to cachix
+        run: xargs nix path-info --recursive < out-paths | cachix push nixos-handheld
