@@ -19,7 +19,6 @@ Both use the Mali-G31 GPU (Panfrost by default, optional Mali blob).
 |---|---|
 | `nixosConfigurations.{r36h,rg28xx}` | Full NixOS system configuration. Use with `nixos-rebuild boot/switch` to deploy to a running device over SSH. |
 | `packages.aarch64-linux.{r36h,rg28xx}-image` | Flashable SD card image (zstd compressed). For first install. |
-| `checks.aarch64-linux.nixos-{r36h,rg28xx}` | `system.build.toplevel` for each device. |
 | `nixosModules.default` | Shared NixOS modules (emulationstation, retroarch, compositor, gpu, portmaster, hardware, diagnostics). Reusable for other handhelds. |
 | `nixosModules.{r36h,rg28xx}` | Complete device configuration, for building a system in another flake with additions of its own. |
 | `overlays.default` | Custom package overlay (per-SoC kernels, retroarch, emulationstation, joypad/panel drivers, etc). |
