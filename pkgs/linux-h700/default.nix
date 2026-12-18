@@ -29,13 +29,13 @@ let
   rocknix = fetchFromGitHub {
     owner = "ROCKNIX";
     repo = "distribution";
-    rev = "b7ef96ea817590338a0acba54b03c9034e632650";
+    rev = "776f3ed62069c6aaf94266bbfa63b7208c0d8ab4";
     sparseCheckout = [
       "projects/ROCKNIX/packages/linux/patches"
       "projects/ROCKNIX/devices/H700/patches/linux"
       "projects/ROCKNIX/devices/H700/linux"
     ];
-    hash = "sha256-DVO5xcwgin5HgNd1Ohn+mBdCW0yosgfe2GCSlF3iS7Y=";
+    hash = "sha256-UGfbpCN/OW4yzuVMCvbtwKy2HbvYTo8+eCLsj2qoqXg=";
   };
 
   rocknixLinux = "${rocknix}/projects/ROCKNIX/packages/linux/patches";
