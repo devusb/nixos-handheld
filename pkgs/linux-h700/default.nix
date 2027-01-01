@@ -29,7 +29,7 @@ let
   rocknix = fetchFromGitHub {
     owner = "ROCKNIX";
     repo = "distribution";
-    rev = "ee0f2ff591ccae8a89176d1d7c6e1e66e33b9a81";
+    rev = "0f82e3b75516929617ddad662a79aedc5481f292";
     sparseCheckout = [
       "projects/ROCKNIX/packages/linux/patches"
       "projects/ROCKNIX/devices/H700/patches/linux"
