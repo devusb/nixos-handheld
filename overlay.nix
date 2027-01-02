@@ -1,6 +1,6 @@
 final: prev: {
   linux-rk3326 = final.callPackage ./pkgs/linux-rk3326 {
-    linuxPackages_latest = prev.linuxPackages_latest;
+    linuxPackages_latest = prev.linuxPackages_7_3;
   };
 
   linux-h700 = final.callPackage ./pkgs/linux-h700 {
